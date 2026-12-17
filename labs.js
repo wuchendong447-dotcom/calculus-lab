@@ -201,9 +201,23 @@ const LABS={
  legend:legend(['可行区间内的利润','c'],['当前产量','a'],['最大化产量','g']),
  draw(s){const c=s.c,q=s.q,f=x=>(12-c)*x-x*x,opt=Math.min(8,Math.max(0,(12-c)/2)),p=picture([0,8,Math.min(-8,f(8)-4),Math.max(8,f(opt)+9)]);p.curve(f);p.dot(q,f(q));p.dot(opt,f(opt),COLORS.g,{r:6});return {p,xlabel:'q',ylabel:'π(q)',values:[label('当前边际利润',12-c-2*q),label('最优 q*',opt),label('最大利润 π(q*)',f(opt))]};}},
  taylor:{
- title:'用多项式描出正弦',intro:'选择以 0 为中心的 sin x 泰勒多项式次数，并移动观察点。对比近似值和真实值；角度采用弧度。',prompt:'次数固定时，把 x 从 0 移得更远，误差如何变化？误差上界只是保证，不等于实际误差。',controls:[choices('degree','保留到次数',[['1','一次'],['3','三次'],['5','五次'],['7','七次'],['9','九次']],'3'),slider('x','观察点 x',-4,4,.05,2.1)],
+ title:'用多项式描出正弦',intro:'选择以 0 为中心的 sin x 泰勒多项式次数，并移动观察点。对比近似值和真实值，角度采用弧度。纵轴固定；若近似值超出绘图区，用边缘箭头和数值标出。',prompt:'次数固定时，把 x 从 0 移得更远，误差如何变化？误差上界只是保证，不等于实际误差。',controls:[choices('degree','保留到次数',[['1','一次'],['3','三次'],['5','五次'],['7','七次'],['9','九次']],'3'),slider('x','观察点 x',-4,4,.05,2.1)],
  legend:legend(['sin x','c'],['泰勒多项式','a'],['观察点处误差','g']),compare:s=>compareTaylor(s.x,Number(s.degree)),
- draw(s){const n=Number(s.degree),x=s.x,f=t=>sinTaylor(t,n),p=picture([-4.1,4.1,-2.2,2.2]);p.curve(Math.sin);p.curve(f,-4.1,4.1,COLORS.a);p.line(x,Math.sin(x),x,f(x),COLORS.g,{dash:true,w:2.4});p.dot(x,Math.sin(x),COLORS.c);p.dot(x,f(x),COLORS.a);return {p,values:[label('真实值',Math.sin(x)),label('多项式近似',f(x)),['绝对误差',scientific(sinTaylorError(x,n))],['拉格朗日余项上界',scientific(Math.abs(x)**(n+1)/factorial(n+1))]]};}},
+ draw(s){
+  const n=Number(s.degree),x=s.x,f=t=>sinTaylor(t,n),actual=Math.sin(x),approx=f(x);
+  const yMax=2.2,p=picture([-4.1,4.1,-yMax,yMax]),off=Math.abs(approx)>yMax;
+  p.curve(Math.sin);p.curve(f,-4.1,4.1,COLORS.a);
+  const sign=Math.sign(approx),tip=sign*(yMax-.06);
+  p.line(x,actual,x,off?tip:approx,COLORS.g,{dash:true,w:2.4});
+  p.dot(x,actual,COLORS.c);
+  const offscale='近似值 '+(approx<0?'−':'')+fmt(Math.abs(approx))+'（'+(sign>0?'超出上界':'低于下界')+'）';
+  if(off){
+   p.arrow(x,sign*(yMax-.42),x,tip,COLORS.a,{w:2.5,tip:8});
+   p.annotation(x,sign*(yMax-.55),offscale,COLORS.a,{dx:x>=0?-12:12,anchor:x>=0?'end':'start'});
+  }else p.dot(x,approx,COLORS.a);
+  return {p,description:off?offscale+'。箭头仅指示方向，图内虚线未画到近似点。':'',
+   values:[label('真实值',actual),label('多项式近似',approx),['绝对误差',scientific(sinTaylorError(x,n))],['拉格朗日余项上界',scientific(Math.abs(x)**(n+1)/factorial(n+1))]]};
+ }},
  riemann:{
  title:'用矩形逼近精确面积',intro:'在 [0,2] 上积累 f(x)=x²。选择矩形取样点，再增加矩形个数。有限矩形总面积一般不等于积分。',prompt:'不动 n，比较左端点与右端点的误差方向。将 n 翻倍，中点法误差大致变为原来的多少？',controls:[slider('n','等宽矩形数 n',1,50,1,6),choices('method','取样规则',[['0','左端点'],['0.5','中点'],['1','右端点']],'0.5')],
  legend:legend(['精确积分对应的区域','c'],['近似矩形','a']),compare:s=>compareRiemann(s.n,s.method),
@@ -383,8 +397,8 @@ function mount(container,key){
   for(const node of nodes){const key=node.dataset.key;node.value=state[key];const value=container.querySelector('[data-value="'+key+'"]');if(value)value.textContent=fmt(state[key]);}
  }
  function render(intermediate=false){
-  const {p,values,xlabel,ylabel,axes=true}=lab.draw(state);
-  plot.innerHTML=p.html(id,lab.title+'。图中的读数见下方。',axes,xlabel,ylabel);
+  const {p,values,xlabel,ylabel,axes=true,description=''}=lab.draw(state);
+  plot.innerHTML=p.html(id,lab.title+'。'+description+'图中的读数见下方。',axes,xlabel,ylabel);
   outputs.setAttribute('aria-live',intermediate?'off':'polite');
   outputs.innerHTML=values.map(([name,value])=>'<div class="lab-value"><span>'+safe(name)+'</span><strong>'+safe(value)+'</strong></div>').join('');
   if(analysis)analysis.innerHTML=lab.compare(state);
