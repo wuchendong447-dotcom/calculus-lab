@@ -8,9 +8,9 @@ for(const [index, module] of modules.entries()){
  tracks.at(-1).modules.push({module,index});
 }
 const TRACK_DESCRIPTIONS={
- '极限与变化':'建立函数局部行为的语言，从极限、连续到导数、最优化与泰勒近似。',
- '累积与逼近':'从原函数和定积分走向几何应用，再用无穷级数与参数曲线刻画对象。',
- '空间与流动':'把局部近似和累积推广到曲面、空间区域和向量场，最后研究随时间变化的系统。'
+ '极限与变化':'先讨论函数值怎样趋近，再用极限定义导数。用导数判断增减、寻找极值，最后用泰勒多项式刻画局部误差。',
+ '累积与逼近':'用有限和定义定积分，再通过基本定理计算。将有限和的极限用于级数，并用参数或极坐标研究平面曲线。',
+ '空间与流动':'先在多元函数中建立线性近似，再在区域、曲线和曲面上积分。最后用微分方程从变化率出发求函数。'
 };
 const all = modules.flatMap(m=>(m.lessons || []).map(l=>({...l, module:m, route:m.id+'/'+l.id})));
 const main=document.querySelector('#main'), dialog=document.querySelector('#search-dialog'), input=document.querySelector('#search-input'), searchResults=document.querySelector('#search-results');
@@ -22,6 +22,32 @@ try{lastVisited=localStorage.getItem('calc-lab-last-lesson')||'';}catch(error){}
 const esc=(s='')=>String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const items=a=>Array.isArray(a)?a:[];
 const path=l=>'#lesson/'+encodeURIComponent(l.module.id)+'/'+encodeURIComponent(l.id);
+// Pages stay independently shareable; these links name the prerequisite, not an arbitrary previous lesson.
+const preparation = {
+ continuity:['limits/connections','会分别求左右极限，并判断它们是否相等。'],
+ derivatives:['limits/connections','会判断差商的极限。分母取零以前，先化简差商。'],
+ mvt:['derivatives/ideas','能由差商解释导数，能区分端点与区间内部。'],
+ taylor:['derivatives/connections','会写切线近似，并说明误差相对于位移的大小。'],
+ antiderivatives:['derivatives/methods','能直接验证候选原函数的导数，尤其会用链式法则。'],
+ definite:['antiderivatives/ideas','会区分原函数与积分常数。黎曼和的定义不依赖先求原函数。'],
+ applications:['definite/methods','会用基本定理计算定积分，并按被积函数的符号拆分区间。'],
+ series:['limits/methods','会判断数列的极限；级数是否收敛要看部分和数列。'],
+ curves:['derivatives/methods','会用链式法则，且能从参数的增减读出运动方向。'],
+ space:['curves/ideas','会从坐标随参数的变化读出曲线和方向。'],
+ multivariate:['space/ideas','会用向量表示方向和位移，会算内积与向量长度。'],
+ multimax:['multivariate/methods','能求偏导并写一阶近似；要找全局极值还必须检查边界。'],
+ multiple:['definite/ideas','会说明一元积分中的小区间长度；多重积分中的面积元或体积元扮演同样的角色。'],
+ 'line-integrals':['curves/parametric-calculus','会写曲线的参数化及其导向，并能求速度。'],
+ surface:['space/methods','会用叉积求法向，并能判断给定方向与法向是否一致。'],
+ ode:['antiderivatives/ideas','会用求导检验函数是否满足给定的方程。先分清未知量是函数还是常数。']
+};
+function preparationNote(l){
+ if(l.module.lessons?.[0]?.id!==l.id || !preparation[l.module.id])return '';
+ const [route,tip]=preparation[l.module.id];
+ const prior=all.find(item=>item.route===route);
+ if(!prior)return '';
+ return '<details class="prereq"><summary>开始前，先查一项基础</summary><p>'+esc(tip)+'</p><a href="'+path(prior)+'">复习：'+esc(prior.title)+'</a></details>';
+}
 const label=l=>completed.has(l.route)?'<span class="status-tiny">已学</span>':'';
 const narrow=window.matchMedia('(max-width:720px)');
 const isMobile=()=>narrow.matches;
@@ -63,7 +89,7 @@ function showHome(){
  const next=(current&&!completed.has(current.route)?current:following&&!completed.has(following.route)?following:null)||all.find(l=>!completed.has(l.route))||current||all[0];
  const start=next?'<a class="button primary" href="'+path(next)+'">'+(current||completed.size?'继续学习':'开始第一课')+'</a>':'';
  const keyRoute=(slug,title,body,facet)=>'<a class="key-idea" href="#lesson/'+slug+'"><span class="key-facet">'+facet+'</span><strong>'+title+'</strong><span>'+body+'</span></a>';
- main.innerHTML='<section class="hero"><div class="hero-inner"><div class="hero-text"><p class="eyebrow">大学微积分 · 自学与课堂演示</p><h1>微积分<br><span>从图形到证明</span></h1><p class="lead">从两道题开始：这条曲线在一个点的斜率是多少？两个点之间，曲线下方的面积又是多少？后面的单元把这些做法推广到级数、多元函数和微分方程。</p><div class="buttons">'+start+'<button type="button" class="button secondary" id="open-course-map">查看完整目录</button></div><p class="hero-stats"><span>'+modules.length+' 个单元</span><span>'+all.length+' 节课</span><span>'+Object.keys(LABS).length+' 个实验</span></p>'+(current&&next?'<p class="resume-note">学习记录：'+esc(current.title)+'</p>':'')+'</div><figure class="hero-graph"><p class="figure-kicker">同一条曲线，两种操作</p>'+heroPlot+'<figcaption><div class="hero-legend">'+legends+'</div><p class="hero-caption"><a href="#lesson/derivatives/ideas">斜率是 2</a><span>·</span><a href="#lesson/definite/connections">面积是 1/3</a></p></figcaption></figure></div></section>'+entryPoints()+'<section class="section key-section" aria-labelledby="key-title"><div class="section-head"><p class="eyebrow">第一次学，从这四个问题进入</p><h2 id="key-title">四个关键问题</h2></div><div class="key-grid">'+keyRoute('limits/connections','能逼近同一个值吗？','比较左右两边，辨别函数值与极限。','极限')+keyRoute('derivatives/ideas','只在一瞬间，怎么谈变化？','缩短时间间隔，让平均变化率逼近瞬时变化率。','导数')+keyRoute('definite/methods','求斜率和算面积为什么互逆？','移动积分的上限，观察累积函数的斜率。','基本定理')+keyRoute('multivariate/connections','哪一个方向上升最快？','在同一点改变方向，用梯度比较斜率。','梯度')+'</div></section><section class="section" id="curriculum"><div class="section-head map-head"><div><p class="eyebrow">从一元到多元</p><h2 tabindex="-1">完整课程目录</h2><p>按顺序学，或带着问题回来查。每节都有定义、例题和自测，部分课程另有交互图与进阶题。</p></div><div class="progress-inline"><progress value="'+completed.size+'" max="'+Math.max(all.length,1)+'" aria-label="学习进度"></progress><span>已学 '+completed.size+' / '+all.length+' 课</span></div></div>'+courseMap()+'</section><section class="section teaching-strip"><div><p class="eyebrow">课堂与课后</p><h2>把图带进课堂</h2><p>教师可按分钟组织演示。学生可先做入门诊断，再做综合题。</p></div><div class="buttons"><a class="button" href="teacher.html">查看教师指南</a><a class="button secondary" href="practice.html">打开综合练习</a></div></section>';
+ main.innerHTML='<section class="hero"><div class="hero-inner"><div class="hero-text"><p class="eyebrow">大学微积分 · 自学与课堂演示</p><h1>微积分<br><span>从图形到证明</span></h1><p class="lead">割线不断缩短，为什么会有一个确定的斜率？矩形不断细分，为什么会得到同一个积分？从一元函数出发，逐步研究级数、多元函数、向量场和微分方程。</p><div class="buttons">'+start+'<button type="button" class="button secondary" id="open-course-map">查看完整目录</button></div><p class="hero-stats"><span>'+modules.length+' 个单元</span><span>'+all.length+' 节课</span><span>'+Object.keys(LABS).length+' 个实验</span></p>'+(current&&next?'<p class="resume-note">学习记录：'+esc(current.title)+'</p>':'')+'</div><figure class="hero-graph"><p class="figure-kicker">同一条曲线，两种操作</p>'+heroPlot+'<figcaption><div class="hero-legend">'+legends+'</div><p class="hero-caption"><a href="#lesson/derivatives/ideas">斜率是 2</a><span>·</span><a href="#lesson/definite/connections">面积是 1/3</a></p></figcaption></figure></div></section>'+entryPoints()+'<section class="section key-section" aria-labelledby="key-title"><div class="section-head"><p class="eyebrow">第一次学，从这四个问题进入</p><h2 id="key-title">四个关键问题</h2></div><div class="key-grid">'+keyRoute('limits/connections','能逼近同一个值吗？','比较左右两边，辨别函数值与极限。','极限')+keyRoute('derivatives/ideas','只在一瞬间，怎么谈变化？','缩短时间间隔，让平均变化率逼近瞬时变化率。','导数')+keyRoute('definite/methods','求斜率和算面积为什么互逆？','移动积分的上限，观察累积函数的斜率。','基本定理')+keyRoute('multivariate/connections','哪一个方向上升最快？','在同一点改变方向，用梯度比较斜率。','梯度')+'</div></section><section class="section" id="curriculum"><div class="section-head map-head"><div><p class="eyebrow">从一元到多元</p><h2 tabindex="-1">完整课程目录</h2><p>初学者可按顺序读；查概念时，也可以直接打开相应小节。每课配例题和自测，长推导与进阶题可按需展开。</p></div><div class="progress-inline"><progress value="'+completed.size+'" max="'+Math.max(all.length,1)+'" aria-label="学习进度"></progress><span>已学 '+completed.size+' / '+all.length+' 课</span></div></div>'+courseMap()+'</section><section class="section teaching-strip"><div><p class="eyebrow">课堂与课后</p><h2>把图带进课堂</h2><p>教师可按分钟组织演示。学生可先做入门诊断，再做综合题。</p></div><div class="buttons"><a class="button" href="teacher.html">查看教师指南</a><a class="button secondary" href="practice.html">打开综合练习</a></div></section>';
  const jump=(element,heading)=>{element?.scrollIntoView({block:'start'});heading?.focus({preventScroll:true});};
  document.querySelector('#open-course-map')?.addEventListener('click',()=>jump(document.querySelector('#curriculum'),document.querySelector('#curriculum h2')));
  if(tracks.length)for(const button of main.querySelectorAll('[data-track]'))button.addEventListener('click',()=>{const track=document.getElementById('track-'+button.dataset.track);jump(track,track?.querySelector('h3'));});
@@ -101,7 +127,7 @@ function laboratoryRow(key){
 function showLabs(){
  const groups=groupsForLabs();
  const guidedCount=Object.keys(LABS).filter(guided).length;
- main.innerHTML='<header class="section lab-directory-head"><div><p class="eyebrow">微积分实验室</p><h1>交互实验</h1><p class="muted">选一张图，先预测，再改动参数。实验里的读数用来核对推导，不能替代证明。</p></div><div class="lab-directory-count"><strong>'+Object.keys(LABS).length+'</strong><span>个实验 · '+guidedCount+' 个可分步播放</span></div></header><div class="section lab-directory-body"><nav class="track-jumps" aria-label="选择实验主题">'+groups.map(([title],i)=>'<button type="button" data-lab-jump="'+i+'">'+esc(title)+'</button>').join('')+'</nav>'+groups.map(([title,keys],i)=>'<section class="lab-directory-group track" id="lab-group-'+i+'"><h2 tabindex="-1">'+esc(title)+'</h2><ul>'+keys.map(laboratoryRow).join('')+'</ul></section>').join('')+'</div>';
+ main.innerHTML='<header class="section lab-directory-head"><div><p class="eyebrow">微积分实验室</p><h1>交互实验</h1><p class="muted">先写下预测，只改变一个参数，再比较读数与预测。如果两者不符，回到该课的定义和条件，找出差异从哪里来。</p></div><div class="lab-directory-count"><strong>'+Object.keys(LABS).length+'</strong><span>个实验 · '+guidedCount+' 个可分步播放</span></div></header><div class="section lab-directory-body"><nav class="track-jumps" aria-label="选择实验主题">'+groups.map(([title],i)=>'<button type="button" data-lab-jump="'+i+'">'+esc(title)+'</button>').join('')+'</nav>'+groups.map(([title,keys],i)=>'<section class="lab-directory-group track" id="lab-group-'+i+'"><h2 tabindex="-1">'+esc(title)+'</h2><ul>'+keys.map(laboratoryRow).join('')+'</ul></section>').join('')+'</div>';
  for(const control of main.querySelectorAll('[data-lab-jump]')){
   control.addEventListener('click',()=>jumpTo(document.getElementById('lab-group-'+control.dataset.labJump)));
  }
@@ -130,7 +156,7 @@ function showExperiment(key,classroom){
  window.mountCalculusLab(document.getElementById('experiment-mount'),key);
 }
 function miniNav(l){
- return '<details class="lesson-index"'+(isMobile()?'':' open')+'><summary>展开课程目录</summary><h2>课程目录</h2>'+tracks.map(t=>'<div class="index-track"><p>'+esc(t.title)+'</p>'+t.modules.map(({module:m})=>'<details'+(m===l.module?' open':'')+'><summary>'+esc(m.title)+'</summary><ul>'+all.filter(x=>x.module===m).map(x=>'<li><a href="'+path(x)+'"'+(x.route===l.route?' aria-current="page"':'')+'>'+esc(x.title)+'</a></li>').join('')+'</ul></details>').join('')+'</div>').join('')+'</details>';
+ return '<details class="lesson-index"'+(isMobile()?'':' open')+'><summary>课程目录</summary><h2>课程目录</h2>'+tracks.map(t=>'<div class="index-track"><p>'+esc(t.title)+'</p>'+t.modules.map(({module:m})=>'<details'+(m===l.module?' open':'')+'><summary>'+esc(m.title)+'</summary><ul>'+all.filter(x=>x.module===m).map(x=>'<li><a href="'+path(x)+'"'+(x.route===l.route?' aria-current="page"':'')+'>'+esc(x.title)+'</a></li>').join('')+'</ul></details>').join('')+'</div>').join('')+'</details>';
 }
 function chunk(name,body,css='',id=''){return '<section '+(id?'id="'+id+'" ':'')+'class="lesson-chunk '+css+'"><h2>'+esc(name)+'</h2>'+body+'</section>';}
 function displayBlock(b, title){
@@ -153,9 +179,9 @@ function showLesson(l){
  const steps=[[hasLab,'lesson-lab','实验'],[items(l.blocks).length,'lesson-theory','定义与推导'],[ex?.steps?.length,'lesson-example','例题'],[quiz,'lesson-check','自测'],[l.challenge?.question,'lesson-challenge','进阶题']];
  const jumpNav='<nav class="lesson-jumps" aria-label="本课内容">'+steps.filter(x=>x[0]).map(([,id,label])=>'<button type="button" data-lesson-jump="'+id+'">'+label+'</button>').join('')+'</nav>';
  main.innerHTML='<div class="lesson-wrap">'+miniNav(l)+'<article class="article"><div class="crumb"><span><a href="#home">学习路线</a></span><span>'+esc(l.module.title)+'</span><span>第 '+(index+1)+' / '+all.length+' 课</span></div><h1>'+esc(l.title)+'</h1>'
-  +(l.question?'<div class="question-panel"><p class="eyebrow">本节要回答</p><p class="lesson-question">'+inline(l.question)+'</p></div>':'')+(l.intro&&l.intro!==l.module.summary?'<p class="lesson-lead">'+inline(l.intro)+'</p>':'')+jumpNav
+  +(l.question?'<div class="question-panel"><p class="eyebrow">本节要回答</p><p class="lesson-question">'+inline(l.question)+'</p></div>':'')+(l.intro&&l.intro!==l.module.summary?'<p class="lesson-lead">'+inline(l.intro)+'</p>':'')+preparationNote(l)+jumpNav
   +(items(l.objectives).length?chunk('学完这节，你可以','<ul>'+l.objectives.map(s=>'<li>'+inline(s)+'</li>').join('')+'</ul>','objectives'):'')
-  +(hasLab?'<div id="lesson-lab" class="lesson-chunk"></div><p class="lesson-lab-tools"><a href="'+labLink(l.lab)+'">单独打开实验</a><a href="'+labLink(l.lab,true)+'">用于课堂投影</a></p>':'')
+  +(hasLab?'<section id="lesson-lab" class="lesson-chunk" aria-label="本课交互实验"></section><p class="lesson-lab-tools"><a href="'+labLink(l.lab)+'">单独打开实验</a><a href="'+labLink(l.lab,true)+'">用于课堂投影</a></p>':'')
   +(items(l.blocks).length?chunk('定义与推导',l.blocks.map((b,i)=>displayBlock(b,/^(要点与适用条件|推导或读图)$/.test(b.title)?window.CALC_HEADS?.[l.route]?.[i]:null)).join(''),'theory','lesson-theory'):'')
   +(ex&&items(ex.steps).length?chunk('例题',(ex.title?'<h3>'+inline(ex.title)+'</h3>':'')+'<ol>'+ex.steps.map(s=>'<li>'+inline(s)+'</li>').join('')+'</ol>','example','lesson-example'):'')
   +(pit?chunk('易错点',(pit.title?'<h3>'+inline(pit.title)+'</h3>':'')+'<p>'+inline(pit.text)+'</p>','callout'):'')
@@ -176,8 +202,9 @@ function showLesson(l){
    e.preventDefault();const selected=new FormData(form).get('quiz-answer'),feedback=form.querySelector('.quiz-feedback');let prefix='', tone='try';
    if(selected===null){prefix='请先选一个答案。';}
    else if(Number(selected)===quiz.answer){prefix='答对了。';tone='good';}
-   else {prefix='还差一步。';}
-   feedback.hidden=false;feedback.className='quiz-feedback '+tone;feedback.textContent=prefix+(selected===null?'':(quiz.explain?' '+quiz.explain:''));
+   else {prefix='这个选项不符合题意。';}
+   feedback.hidden=false;feedback.className='quiz-feedback '+tone;feedback.textContent=prefix;
+   if(selected!==null&&quiz.explain){const explanation=document.createElement('span');explanation.innerHTML=' '+inline(quiz.explain);feedback.append(explanation);window.calculusTypeset?.(feedback);}
   });
  }
  document.querySelector('#lesson-done').addEventListener('click',e=>{
@@ -197,7 +224,7 @@ function render(move=false){
  else if(experiment){showExperiment(experiment[1],Boolean(experiment[2]));document.title=LABS[experiment[1]].title+' | 微积分可视化实验室';}
  else if(hash==='labs'){showLabs();document.title='交互实验 | 微积分可视化实验室';}
  else if(hash==='home'){showHome();document.title='微积分可视化实验室';}
- else {main.innerHTML='<section class="section"><h1>未找到这节课</h1><p>链接可能已更新，可以从课程地图重新进入。</p><a class="button" href="#home">返回学习路线</a></section>';document.title='未找到课程 | 微积分可视化实验室';}
+ else {main.innerHTML='<section class="section"><h1>未找到这节课</h1><p>课程链接可能不完整。请从课程目录或搜索重新进入。</p><a class="button" href="#home">返回学习路线</a></section>';document.title='未找到课程 | 微积分可视化实验室';}
  window.calculusTypeset?.(main);
  if(move)preventAnchorFade();
 }

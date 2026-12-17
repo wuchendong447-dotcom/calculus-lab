@@ -87,6 +87,87 @@ function compareRiemann(n,method){
  +'<div class="lab-compare-axis" aria-hidden="true"><div><span style="--at:0%">−'+safe(scientific(max))+'</span><span style="--at:50%">0</span><span style="--at:100%">+'+safe(scientific(max))+'</span></div></div>'
  +'<p class="lab-comparison-foot">本例中点法的误差恰为 −2/(3n²)：矩形数翻倍，误差绝对值恰变为原来的四分之一。</p></section>';
 }
+// Analytic reading layers: one comparison per graph; original geometric projection stays intact.
+const clampPercent=p=>Math.min(100,Math.max(0,p));
+const asPercent=(v,lo,hi)=>clampPercent(100*(v-lo)/(hi-lo));
+const signedText=v=>(v>0?'+':'')+scientific(v);
+const numAttr=v=>Number(v).toPrecision(14);
+function evidence({key,kicker,title,state,scale,rows,domain,note,mode='signed',ticks,rowsHead='比较图，数值按行读取'}){
+ const [lo,hi]=domain, pos=v=>asPercent(v,lo,hi), tickValues=ticks??[lo,0,hi];
+ const axis='<div class="lab-compare-axis" aria-hidden="true"><div>'+tickValues.map(v=>'<span style="--at:'+pos(v)+'%">'+safe(scientific(v))+'</span>').join('')+'</div></div>';
+ const html=rows.map(([name,v,selected,start=0])=>{
+  const a=pos(start),b=pos(v),left=Math.min(a,b),width=Math.abs(b-a);
+  const cls=mode==='dot'?'evidence-dot':width<.00001?'evidence-zero':v>=start?'evidence-rise':'evidence-fall';
+  const mark=mode==='dot'||width<.00001?'<i class="'+cls+'" style="--at:'+b+'%"></i>':'<i class="'+cls+'" style="--from:'+left+'%;--width:'+width+'%"></i>';
+  return '<li data-selected="'+!!selected+'" data-analytic-value="'+numAttr(v)+'" data-analytic-start="'+numAttr(start)+'"><span class="lab-series">'+safe(name)+(selected?'<small>图中</small>':'')+'</span><span class="lab-compare-track evidence-track '+mode+'-evidence" aria-hidden="true" style="--zero:'+pos(0)+'%;--end:'+b+'%">'+mark+'</span><span class="lab-compare-number">'+safe(mode==='signed'?signedText(v):scientific(v))+'</span></li>';
+ }).join('');
+ return '<section class="lab-comparison" data-comparison="'+key+'" aria-label="'+safe(rowsHead)+'"><div class="lab-compare-head"><div><span class="lab-compare-kicker">'+safe(kicker)+'</span><h3>'+safe(title)+'</h3></div><span class="lab-compare-chip">'+safe(state)+'</span></div><p class="lab-scale-note">'+safe(scale)+'</p><ul class="lab-compare-rows">'+html+'</ul>'+axis+'<p class="lab-comparison-foot">'+safe(note)+'</p></section>';
+}
+function compareSecant({a,side,gap}){
+ const h=Number(side)*gap;
+ return evidence({key:'secant',kicker:'差商 · 两侧用同一刻度',title:'割线斜率的偏差恰好是 h',state:'a = '+fmt(a),
+  scale:'带符号差 = 割线斜率 − 2a；水平中线为零，左右对应小于或大于切线斜率。',
+  rows:[['左边靠近',-gap,side==='-1'],['切线参考',0,false],['右边靠近',gap,side==='1']],domain:[-1.2,1.2],
+  note:'当前 h = '+signedText(h)+'。两边的差都随 |h| 缩小；h=0 不能代入差商。'});
+}
+function ftcParts(x){
+ const first=Math.sin(Math.min(x,Math.PI/2));
+ const middle=x>Math.PI/2?Math.sin(Math.min(x,3*Math.PI/2))-1:0;
+ const last=x>3*Math.PI/2?Math.sin(x)+1:0;
+ return {first,middle,last,total:first+middle+last};
+}
+function compareFTC({x}){
+ const {first,middle,last,total}=ftcParts(x);
+ return evidence({key:'ftc',kicker:'增减瀑布图 · 从 0 开始累积',title:'正贡献与负贡献怎样相抵？',state:'x = '+fmt(x),
+  scale:'前三行从上一行的终点出发，向右增加、向左减少；末行从零读出净累积。每行数字是该行终点。',
+  rows:[['首段正积',first,false],['加上负积',first+middle,false,first],['加末段正积',total,false,first+middle],['净累积 F(x)',total,true]],domain:[-1,1],
+  note:'前三段各自贡献 '+[first,middle,last].map(signedText).join('、')+'。即使 F(x)=0，f(x)=F′(x) 也可以不为零。',mode:'waterfall'});
+}
+function improperPartial(p,b){return p===1?Math.log(b):Math.expm1((1-p)*Math.log(b))/(1-p);}
+function compareImproper({pow:p,upper:b}){
+ const finite=p>1,big=b*4,s1=improperPartial(p,b),s2=improperPartial(p,b*2),s3=improperPartial(p,big);
+ return evidence({key:'improper',kicker:'固定指数 · 倍增截断点',title:p===1?'p=1：每次倍增都新增 ln 2':finite?'p>1：已积有限，剩余还会缩小':'p<1：每次倍增新增的面积更大',state:'p = '+fmt(p),
+  scale:'三点的横坐标都是从 1 开始的截断积分，使用同一线性刻度。',
+  rows:[['B = '+b,s1,true],['2B = '+b*2,s2,false],['4B = '+big,s3,false]],domain:[0,s3*1.06],ticks:[0,s3],
+  note:'两次倍增新增面积分别为 '+scientific(s2-s1)+' 和 '+scientific(s3-s2)+'；'+(finite?'整个反常积分为 '+scientific(1/(p-1))+'。':'是否存在有限极限需要由积分的解析式判断。'),mode:'dot'});
+}
+function compareGradient({x,y,angle}){
+ const u=angle*Math.PI/180,norm=Math.hypot(2*x,4*y),projection=norm?2*x*Math.cos(u)+4*y*Math.sin(u):0,extent=norm||1;
+ return evidence({key:'gradient',kicker:'固定同一点 · 只转单位方向',title:norm?'方向导数是有正负的投影':'在原点，各方向的一阶变化都是零',state:'θ = '+angle+'°',
+  scale:norm?'共用一条零线；两侧端点对应这点能达到的最小和最大方向导数。':'零梯度没有指定的最快上升方向；坐标轴只作参照。',
+  rows:[['最陡下降',-norm,false],['当前方向',Math.abs(projection)<1e-12?0:projection,true],['最陡上升',norm,false]],domain:[-extent,extent],
+  note:'当梯度非零，当前方向与梯度垂直时投影为零；这只是该点的一阶结论。'});
+}
+function comparePower({x,n}){
+ const ns=[n,2*n,4*n],vals=[];let sum=0;
+ for(let k=1,i=0;k<=4*n;k++){sum+=(-1)**(k-1)*x**k/k;if(k===ns[i]){vals.push(sum);i++;}}
+ const exact=x> -1?Math.log1p(x):null;
+ const magn=Math.max(.05,...vals.map(Math.abs),Math.abs(exact??0))*1.09;
+ const domain=x<0?[-magn,0]:x>0?[0,magn]:[-.1,.1];
+ return evidence({key:'power',kicker:'幂级数 · 同一点增加项数',title:x===-1?'左端点是负调和级数':x===1?'右端点收敛，但不绝对收敛':'增加项数，部分和如何移动？',state:'x = '+fmt(x),
+  scale:'三点放在同一线性刻度上；重合不表示每一步都相同。',
+  rows:ns.map((k,i)=>[k+' 项',vals[i],i===0]).concat(exact===null?[]:[['ln(1+x)',exact,false]]),domain,ticks:x===0?[-.1,0,.1]:domain,
+  note:x===-1?'级数发散到 −∞，此处 ln(1+x) 本身也不定义。':x===1?'这些行只选取部分项。收敛由交错级数判别，不靠若干读数。':'区间内部绝对收敛；两个端点的行为仍要分别证明。',mode:'dot'});
+}
+function compareFlux({r,orientation}){
+ const HORIZONTAL_MAX=1.5**3,dir=Number(orientation),factor=(v)=>dir*v;
+ return evidence({key:'flux',kicker:'同半径为 1 的球比较 · 保持定向',title:'总通量的大小按 R³ 缩放',state:'R = '+fmt(r),
+  scale:'读数是实际量与定向相同、半径为 1 的球相应量之比（无量纲）。基准值为 1。',
+  rows:[['密度比',factor(r)/dir,false],['面积比',r*r,false],['总通量比',factor(r**3)/dir,true]],domain:[0,HORIZONTAL_MAX*1.08],ticks:[0,1,HORIZONTAL_MAX],
+  note:'翻转法向使密度和总通量同时变号；比较对象定向相同，两项比值仍为正。视角变化不改变这三个比值。',mode:'dot'});
+}
+function eulerEndpoint(k,n){
+ const q=2*k/n, exact=Math.exp(2*k);
+ const error=q>-1?exact*Math.expm1(n*Math.log1p(q)-2*k):(1+q)**n-exact;
+ return {error,abs:Math.abs(error)};
+}
+function compareEuler({k,n}){
+ const ns=[n,n*2,n*4],abs=ns.map(m=>eulerEndpoint(k,m).abs),max=Math.max(...abs);
+ return evidence({key:'ode',kicker:'Euler 法 · 同一终点缩小步长',title:k===0?'斜率为零，任意步长都得到精确值':'把步长减半，终点误差会怎样？',state:'t = 2',
+  scale:'三个点是相同初值下的绝对误差，共用从零起的线性刻度。',
+  rows:ns.map((m,i)=>[m+' 步',abs[i],i===0]),domain:[0,max?1.06*max:1],ticks:[0,max||1],
+  note:k===0?'所有方案都维持 y=1。':'第二组误差是第一组的 '+scientific(abs[1]/abs[0])+' 倍。步长充分小时，Euler 一阶精度预示这个比值趋向 1/2。',mode:'dot'});
+}
 const LABS={
  limit:{
  title:'在空心点旁逼近',intro:'看 f(x)=(x²−1)/(x−1) 在 x=1 左右的表现。图上的空心点表示函数未定义，而不是高度为零。',prompt:'打开局部放大后比较两个方向。x 与 1 的距离缩小十倍时，f(x) 与 2 的距离怎样变化？',controls:[choices('side','逼近方向',[['-1','从左侧'],['1','从右侧']]),slider('speed','逼近程度（−log₁₀|x−1|）',0,5,.1,1),choices('zoom','观察范围',[['wide','全图'],['near','局部放大']])],
@@ -111,6 +192,7 @@ const LABS={
  legend:legend(['左右极限','c'],['指定函数值','a']),
  draw(s){const p=picture([-2,2,-1.6,3.3]);p.points([[-2,-1],[0,1],[NaN,NaN],[0,1],[2,3]]);if(Math.abs(s.value-1)>1e-8)p.dot(0,1,COLORS.c,{hollow:true,r:6});p.dot(0,s.value);return {p,values:[label('左右极限',1),label('指定 f(0)',s.value),['在 0 连续？',Math.abs(s.value-1)<1e-8?'是':'否']]};}},
  secant:{
+ compare:compareSecant,
  title:'让割线变成切线',intro:'把曲线上的一点固定在 x=a，另一点放在 x=a+h。实线割线穿过两点；虚线是基点处的切线。',prompt:'切换 h 的正负。割线斜率会在斜率 2a 的哪一侧？h=0 时不要直接用差商。',controls:[slider('a','基点 a',-1.6,1.6,.1,.8),choices('side','第二点方向',[['1','右侧'],['-1','左侧']]),slider('gap','距离 |h|',.01,1.2,.01,.7)],
  legend:legend(['f(x)=x²','c'],['割线','a'],['切线','g']),
  draw(s){const a=s.a,h=Number(s.side)*s.gap,m=2*a+h,p=picture([-3,3,-2,9]);p.curve(x=>x*x);p.curve(x=>a*a+(x-a)*2*a,-3,3,COLORS.g,{w:2,dash:true});p.curve(x=>a*a+(x-a)*m,-3,3,COLORS.a,{w:2});const b=a+h,ay=a*a,by=b*b;p.line(a,ay,b,ay,COLORS.blue,{dash:true,opacity:.85});p.line(b,ay,b,by,COLORS.blue,{dash:true,opacity:.85});if(Math.abs(h)>.25){p.annotation((a+b)/2,ay,'h',COLORS.blue,{dy:19,anchor:'middle'});if(Math.abs(by-ay)>.6)p.annotation(b,(ay+by)/2,'Δy',COLORS.blue,{dx:h>0?8:-8,anchor:h>0?'start':'end'});}p.dot(a,ay,COLORS.g,{r:5.5});p.dot(b,by,COLORS.a,{r:4.8});return {p,values:[label('割线斜率 2a+h',m),label('切线斜率 2a',2*a),label('差的绝对值',Math.abs(h))]};}},
@@ -127,13 +209,15 @@ const LABS={
  legend:legend(['精确积分对应的区域','c'],['近似矩形','a']),compare:s=>compareRiemann(s.n,s.method),
  draw(s){const n=s.n,t=Number(s.method),dx=2/n,p=picture([-.2,2.2,-.4,4.7]);let sum=0;p.area(x=>x*x,0,2,COLORS.c,.18);for(let i=0;i<n;i++){const x=(i+t)*dx,v=x*x;sum+=v*dx;p.rect(i*dx,0,dx,v,COLORS.a,.19);if(n<=12)p.dot(x,v,COLORS.a,{r:2.8});}p.curve(x=>x*x,0,2.12);return {p,values:[label('黎曼和',sum),['精确积分','8/3'],label('带符号误差',sum-8/3)]};}},
  ftc:{
+ compare:compareFTC,
  title:'累积函数的导数',intro:'沿余弦曲线着色，紫色表示正贡献，橙色表示负贡献。绿色虚线给出从 0 到 x 的累计量；绿色实线短段是这条虚线的切线。',prompt:'比较 x=0 以及 π/2、π 附近。F(x) 为零的时候，F′(x) 需要为零吗？',controls:[slider('x','积分上限 x',0,6.28,.01,2)],
  legend:legend(['被积函数与正贡献','c'],['累积函数（虚线）及其切线（实线）','g'],['负贡献','a']),
  draw(s){const x=s.x,p=picture([0,6.35,-1.35,1.35]);p.area(Math.cos,0,Math.min(x,Math.PI/2),COLORS.c,.34);p.area(Math.cos,Math.PI/2,Math.min(x,3*Math.PI/2),COLORS.a,.3);p.area(Math.cos,3*Math.PI/2,x,COLORS.c,.34);p.curve(Math.cos);p.curve(Math.sin,0,6.35,COLORS.g,{dash:true});p.line(x,-1.22,x,1.22,COLORS.muted,{dash:true});const y=Math.sin(x),m=Math.cos(x),lo=Math.max(0,x-.46),hi=Math.min(6.35,x+.46);p.line(lo,y+m*(lo-x),hi,y+m*(hi-x),COLORS.g,{w:4});p.dot(x,Math.cos(x),COLORS.c);p.dot(x,y,COLORS.g);return {p,values:[label('累计量 F(x)',Math.sin(x)),label('变化速率 F′(x)',Math.cos(x)),label('被积函数 f(x)',Math.cos(x))]};}},
  improper:{
+ compare:compareImproper,
  title:'长尾面积一定是无穷大吗？',intro:'比较 ∫₁ᴮ x⁻ᵖ dx 的截断值。观察上限 B 增大时，有限区间的面积与整个无界区间的积分有何不同。',prompt:'令 p=1，比较 B=10 与 B=50。再令 p=2。有限绘图区不能证明收敛，试用解析式判断。',controls:[slider('pow','指数 p',.5,3,.05,1.5),slider('upper','截断上限 B',2,50,1,12)],
  legend:legend(['x⁻ᵖ','c'],['截断积分','a']),
- draw(s){const pwr=s.pow,b=s.upper,f=x=>x**(-pwr),p=picture([1,b*1.06,0,1.15]),partial=Math.abs(pwr-1)<1e-10?Math.log(b):Math.expm1((1-pwr)*Math.log(b))/(1-pwr);p.area(f,1,b,COLORS.a);p.curve(f);p.line(b,0,b,f(b),COLORS.a,{dash:true});return {p,values:[label('截断积分',partial),['反常积分',pwr>1+1e-10?fmt(1/(pwr-1)):'发散到 +∞'],['从 B 到 ∞ 的尾差',pwr>1+1e-10?fmt(b**(1-pwr)/(pwr-1)):'无限大']]};}},
+ draw(s){const pwr=s.pow,b=s.upper,f=x=>x**(-pwr),p=picture([1,b*1.06,0,1.15]),partial=improperPartial(pwr,b);p.area(f,1,b,COLORS.a);p.curve(f);p.line(b,0,b,f(b),COLORS.a,{dash:true});return {p,values:[label('截断积分',partial),['反常积分',pwr>1+1e-10?fmt(1/(pwr-1)):'发散到 +∞'],['从 B 到 ∞ 的尾差',pwr>1+1e-10?fmt(b**(1-pwr)/(pwr-1)):'无限大']]};}},
  series:{
  title:'每一项趋零，和还会发散？',intro:'对比调和级数与几何级数：图中每一点是求和到 n 时的结果，而不是第 n 项本身。',prompt:'调和级数 1/n 趋零却发散。对几何级数切换正负公比，用点列描述交替趋势。',controls:[choices('type','级数',[['geo','几何级数'],['harm','调和级数']]),slider('ratio','几何公比 r（仅几何时生效）',-.9,.95,.05,.7),slider('n','显示至第 n 项',2,80,1,18)],
  legend:legend(['部分和 Sₙ','c'],['有限极限（若存在）','g'],['当前部分和','a']),
@@ -156,11 +240,13 @@ const LABS={
  legend:legend(['椭圆轨迹','c'],['运动中的点','a'],['缩放后的速度向量','g']),
  draw(s){const t=s.theta,b=s.b,xy=u=>[2*Math.cos(u),b*Math.sin(u)], [x,y]=xy(t),vx=-2*Math.sin(t),vy=b*Math.cos(t),p=picture([-3.25,3.25,-1.788,1.788]);p.points(range(0,2*Math.PI,360).map(xy),COLORS.c,{polar:true});p.arrow(x,y,x+.45*vx,y+.45*vy,COLORS.g,{w:3});p.dot(x,y);return {p,values:[label('dx/dt',vx),label('dy/dt',vy),label('速率 |v|',Math.hypot(vx,vy))]};}},
  gradient:{
+ compare:compareGradient,
  title:'朝哪个方向爬得最快？',intro:'f(x,y)=x²+2y²；等值线是椭圆。选定一个点，再转动橙色单位向量 u。绿色箭头指向梯度方向，长度经过缩放；蓝色虚线连接梯度箭头尖端与它在 u 轴上的投影点。',prompt:'转动方向箭头使它切于等值线。此时方向导数是多少？再把点移到原点看梯度。',controls:[slider('x','观察点 x',-1.6,1.6,.05,1),slider('y','观察点 y',-1,1,.05,.5),slider('angle','单位方向角（度）',0,360,1,120)],
  legend:legend(['等值线','c'],['单位方向','a'],['梯度方向','g'],['正交投影','blue']),
  draw(s){const {x,y}=s,t=s.angle*Math.PI/180,gx=2*x,gy=4*y,len=Math.hypot(gx,gy),p=picture([-3.9,3.9,-2.145,2.145]);for(const z of [.5,1,2,4,7,10])p.points(range(0,2*Math.PI,241).map(v=>[Math.sqrt(z)*Math.cos(v),Math.sqrt(z/2)*Math.sin(v)]),COLORS.c,{polar:true,w:1.55,opacity:.6});const ux=Math.cos(t),uy=Math.sin(t);if(len>1e-9){const gv=[x+.83*gx/len,y+.83*gy/len],q=(gx*ux+gy*uy)*.83/len,pr=[x+q*ux,y+q*uy];p.line(x-1.1*ux,y-1.1*uy,x+1.2*ux,y+1.2*uy,COLORS.muted,{dash:true,opacity:.65});p.line(...gv,...pr,COLORS.blue,{dash:true,opacity:.82});p.arrow(x,y,...gv,COLORS.g,{w:3.5});p.arrow(x,y,x+ux,y+uy,COLORS.a,{w:2.4});if(Math.abs(q)>.025)p.dot(...pr,COLORS.blue,{r:3.3});}else p.arrow(x,y,x+ux,y+uy,COLORS.a,{w:2.4});p.dot(x,y,COLORS.blue);return {p,values:[['梯度 ∇f','('+fmt(gx)+', '+fmt(gy)+')'],label('方向导数 ∇f·u',gx*Math.cos(t)+gy*Math.sin(t)),label('最大方向导数 |∇f|',len)]};}},
 
  power:{
+ compare:comparePower,
  title:'幂级数的边界要逐一检查',intro:'观察 ln(1+x) 的麦克劳林级数 Σ(−1)ⁿ⁻¹xⁿ/n（n 从 1 开始）。在 |x|<1 时绝对收敛；两端 x=−1 和 x=1 的行为不同。',prompt:'依次设 x=−1、x=1、x=0.5。利用比值判别得到半径之后，为什么仍要单独判断端点？',controls:[slider('x','观察点 x',-1,1,.025,.7),slider('n','保留的最大项数 n',3,70,1,20)],
  legend:legend(['部分和 Sₙ(x)','c'],['ln(1+x)（若存在）','g'],['最后一个部分和','a']),
  draw(s){const {x,n}=s,arr=[];let sum=0;for(let k=1;k<=n;k++){sum+=(-1)**(k-1)*x**k/k;arr.push([k,sum]);}const exact=x>-1?Math.log1p(x):null,low=Math.min(0,...arr.map(a=>a[1]),exact??0),up=Math.max(0,...arr.map(a=>a[1]),exact??0),margin=Math.max(.15,(up-low)*.14),p=picture([0,n+1,low-margin,up+margin]);if(exact!==null)p.line(0,exact,n,exact,COLORS.g,{dash:true});p.points(arr,COLORS.c,{w:1.5});for(const [t,y] of arr)p.dot(t,y,COLORS.c,{r:n>35?2:3});p.dot(n,sum);return {p,xlabel:'n',ylabel:'Sₙ(x)',values:[label('截断部分和',sum),['级数性质',x===-1?'发散到 −∞':x===1?'条件收敛':'绝对收敛'],['ln(1+x)',exact===null?'未定义':fmt(exact)]]};}},
@@ -177,6 +263,7 @@ const LABS={
  legend:legend(['向量场','c'],['路径和绕行方向','a']),
  draw(s){const r=s.r,dir=Number(s.dir),t=dir*s.t*Math.PI/180,p=picture([-3.8,3.8,-2.09,2.09]);for(const x of range(-3,3,9))for(const y of range(-1.5,1.5,6)){const len=Math.hypot(x,y),k=.28/Math.max(1,len);p.arrow(x,y,x-y*k,y+x*k,COLORS.c,{w:1.3,opacity:.62,tip:5});}p.circle(0,0,r,COLORS.a);const x=r*Math.cos(t),y=r*Math.sin(t);p.arrow(x,y,x-.42*dir*Math.sin(t),y+.42*dir*Math.cos(t),COLORS.a,{w:2.6});p.dot(x,y);return {p,values:[label('圆盘面积',Math.PI*r*r),label('平面旋度 ∂Q/∂x−∂P/∂y',2),label('当前绕行方向的环流',dir*2*Math.PI*r*r)]};}},
  flux:{
+ compare:compareFlux,
  title:'旋转球面，检查向外通量',intro:'球面 x²+y²+z²=R²；场 F=(x,y,z) 在球上处处径向向外。转动观察视角，比较选定单位法向、当地通量密度和整个有向球面的通量。',prompt:'把法向翻转。点积和总通量会怎样变号？再改变半径：为什么总量按 R³ 而不是 R² 缩放？',controls:[slider('r','球半径 R',.45,1.5,.05,1),slider('camera','旋转视角（度）',0,360,1,35),slider('latitude','观测点纬度（度）',-75,75,1,28),choices('orientation','球面定向',[['1','向外'],['-1','向内']])],
  legend:legend(['球面经纬线','c'],['观测点的单位法向（缩短显示）','a'],['向量场 F（缩短显示）','g']),
  draw(s){
@@ -202,6 +289,7 @@ const LABS={
   return {p,axes:false,values:[label('局部 F·n',dir*r),label('球面面积',4*Math.PI*r*r),label('所选定向的总通量',dir*4*Math.PI*r**3),['散度与体积','3 × 4πR³/3（向外）']]};
  }},
  ode:{
+ compare:compareEuler,
  title:'用 Euler 折线追踪增长',intro:'初值问题 y′=k y、y(0)=1 的精确解是 eᵏᵗ。Euler 法用当前点的斜率推进一步；实验中 h=2/n，保证最后一步正好到 t=2。',prompt:'固定 k，令 n 翻倍，比较 t=2 的误差。把 k 调成负数，较粗步长下折线是否保持正值？',controls:[slider('k','增长率 k',-1.3,1.3,.05,.75),slider('n','时间步数 n',2,40,1,7)],
  legend:legend(['解析解','c'],['Euler 近似','a']),
  draw(s){const {k,n}=s,h=2/n,exact=Math.exp(2*k),arr=[[0,1]];let y=1;for(let i=1;i<=n;i++){y*=1+k*h;arr.push([i*h,y]);}const p=picture([0,2.12,Math.min(-.12,...arr.map(a=>a[1]))-.06,Math.max(1.15,exact*1.16)]);p.curve(t=>Math.exp(k*t),0,2);p.points(arr,COLORS.a);for(const [u,v]of arr)p.dot(u,v,COLORS.a,{r:n>22?2.4:3.3});return {p,xlabel:'t',values:[label('步长 h',h),label('Euler 在 t=2',y),label('精确解在 t=2',exact),label('带符号误差',y-exact)]};}}
@@ -246,9 +334,22 @@ const GUIDES={
  flux:[
   ['沿球面看','跟随视角转动；视角只改变投影图，不改变 F·n。',{r:1,camera:135,latitude:28,orientation:'1'}],
   ['把法向反过来','同一个点的向量场不动，只反转单位法向。局部点积与通量一起变号。',{r:1,camera:135,latitude:28,orientation:'-1'}],
-  ['比较半径效应','恢复向外法向并把半径设为 1.5。当地通量密度增至 1.5 倍，球面面积增至 2.25 倍。',{r:1.5,camera:135,latitude:28,orientation:'1'}]]
+  ['比较半径效应','恢复向外法向并把半径设为 1.5。密度是半径为 1 时的 1.5 倍，面积是 2.25 倍，总通量是 3.375 倍。',{r:1.5,camera:135,latitude:28,orientation:'1'}]],
+ improper:[
+  ['临界指数 1','每次把截断点翻倍，都新增 ln(2)。累积面积不能有有限上界。',{pow:1,upper:8}],
+  ['更快衰减','指数改为 2。截断点每翻倍，未计入的尾部面积减半。',{pow:2,upper:8}],
+  ['更慢衰减','指数取 0.5。相同的倍增并不能带来较小的新增面积；这里它越来越大。',{pow:.5,upper:8}]],
+ power:[
+  ['先看区间内部','x=0.5。幂次衰减，有限部分和很快贴近 ln(1+x)。',{x:.5,n:6}],
+  ['再看右端点','x=1。级数是交错调和级数，收敛到 ln 2；绝对值之和发散。',{x:1,n:12}],
+  ['最后看左端点','x=−1 后每项都为负，部分和是调和部分和的相反数，趋于 −∞。',{x:-1,n:12}]],
+ ode:[
+  ['先用粗步长','增长率固定在 1；只用 4 步时，折线比指数曲线慢，终点值偏低。',{k:1,n:4}],
+  ['增加步数','保持 t=2 和增长率不变。比较 8、16、32 步的终点误差，而不是比较不同时间的值。',{k:1,n:8}],
+  ['测试衰减','令 k=−1.3、n=2，使 Euler 乘子 1+kh 为负。精确解始终为正，粗步折线却可能过零。',{k:-1.3,n:2}]]
 };
-const ease=t=>1-(1-t)**3;
+// Fast entrance and quiet stop (Lieflat's quartic-out motion cue), no bounce.
+const ease=t=>1-(1-t)**4;
 function tweenState(lab,from,to,t){
  const e=ease(t);return Object.fromEntries(lab.controls.map(c=>{
   const a=from[c.key],b=to[c.key];

@@ -237,3 +237,47 @@ window.CALC_HEADS={
     "人口增长最快不等于人口最多"
   ]
 };
+
+/* 标题与正文逐段对齐；其余沿用原有专用小标题。 */
+Object.assign(window.CALC_HEADS,{
+  'limits/connections':['去心邻域内的极限定义','用 ε 反求 δ','夹逼证明：正弦与角度之比'],
+  'limits/infinity':['水平与竖直渐近线的判据','正端和负端分别求斜率与截距'],
+  'continuity/ideas':['点连续要满足的三个条件','从图像区分可去、跳跃与无界间断'],
+  'continuity/connections':['介值定理与最值定理','有根与根唯一性分别证明','二分法及其区间误差界'],
+  'derivatives/methods':['乘积、商和复合的求导规则','链式法则的线性近似推导'],
+  'derivatives/connections':['线性近似与隐函数求导','微分、实际增量和反函数导数'],
+  'derivatives/related-rates':['用相似三角形写体积','体积流量等于面积乘水位速度'],
+  'derivatives/hyperbolic':['双曲函数的指数定义','从平方差恒等式得到代换'],
+  'mvt/ideas':['闭区间连续、开区间可导','减去割线使两端等高','罗尔定理与两个推广'],
+  'mvt/methods':['洛必达法则的条件','先化简，再判断是否使用法则','乘积、差和幂的变形'],
+  'mvt/newton':['用切线的零点更新近似值','从二阶余项推出误差平方界'],
+  'mvt/elasticity':['点弹性是相对变化率之比','从需求弹性读出收入导数的符号'],
+  'taylor/ideas':['匹配从零阶到 n 阶的导数','逐项确定多项式的系数'],
+  'taylor/connections':['几种常用的无穷展开','看余项，而不只看导数是否存在','反例：级数为零而原函数不为零'],
+  'taylor/binomial':['计算实指数的各阶系数','借助系数递推证明等式'],
+  'antiderivatives/methods':['用换元识别复合函数的导数','定积分如何同步替换上下限'],
+  'antiderivatives/connections':['分部积分与有理式长除','选择 u、dv 及部分分式的形式'],
+  'antiderivatives/trig-sub':['根据奇偶性处理三角函数的幂','三类根式及代换的取值区间'],
+  'definite/ideas':['用全部带标记划分定义积分','递增函数的左和与右和'],
+  'definite/quadrature':['三种公式的节点与权重','误差界及辛普森的精确次数','用误差上界选择分割数'],
+  'applications/methods':['弧长、旋转面积和积分平均值','用勾股定理得到短弧长度'],
+  'series/ideas':['部分和的极限定义','几何求和与 p 级数的判据'],
+  'series/methods':['比较、比值、根值和交错判别','先检通项，再按项的结构选法'],
+  'curves/ideas':['轨迹、切向量和参数速度','用链式法则求曲线斜率'],
+  'curves/connections':['扇形面积与极曲线的弧长','由内外扇形得到面积差'],
+  'space/ideas':['点积与向量投影','由余量正交确定投影','标量投影的正负'],
+  'multivariate/ideas':['用路径反例否证极限','用对角度一致的误差界证明'],
+  'multivariate/connections':['单位方向的导数和梯度','用点积判断最速上升及等值线法向'],
+  'multivariate/taylor-two':['沿经过展开点的直线求导','展开 Hessian 的二次型'],
+  'multimax/ideas':['在临界点使用二阶判别','由二次型符号解释峰、谷与鞍点'],
+  'multimax/methods':['正则等式约束的一阶条件','沿约束的切向检验目标变化'],
+  'multiple/connections':['柱坐标与球坐标的体积微元','由边界形状选择坐标','轴对称时的整周积分'],
+  'line-integrals/methods':['势函数、路径无关与单连通条件','从一个分量求势函数'],
+  'line-integrals/green-flux':['从正向切线确定外法向','由环流公式推出外向通量公式'],
+  'surface/field-operators':['散度与旋度各测什么','用混合偏导复核两个恒等式'],
+  'ode/ideas':['分离变量和非零区间','用相线辨别平衡解的稳定性'],
+  'ode/methods':['用初值点固定积分因子','由乘积法则核对系数'],
+  'ode/connections':['特征根分类与显式欧拉步','二阶初值与数值步长'],
+  'ode/forced-linear':['为什么通解可分成齐次解和特解','同频外力下怎样构造特解'],
+  'ode/logistic':['相线上的两个平衡值','显式解与增长速度峰值']
+});

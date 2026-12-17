@@ -1,4 +1,4 @@
-:root{--bg:#f7f6f1;--ink:#142722;--sub:#4e6158;--accent:#145843;--secondary:#b34f36;--line:#d8ded6;--light:#e6eee8;--white:#fffefa;color-scheme:light;font-family:"Lab Sans","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+:root{--bg:#f8faf8;--ink:#142722;--sub:#4e6158;--accent:#145843;--secondary:#b34f36;--line:#d8ded6;--light:#e6eee8;--white:#ffffff;color-scheme:light;font-family:"Lab Sans","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif}
 *,*:before,*:after{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-size:1rem;line-height:1.78}
 a{color:var(--accent);text-underline-offset:.24em}a:hover{color:var(--ink)}:focus-visible{outline:3px solid #147e75;outline-offset:4px;border-radius:2px}
 .wrap{width:min(1100px,calc(100% - 3.5rem));margin-inline:auto}.bar{border-bottom:1px solid var(--line);background:var(--white)}.barin,.footer{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-block:1rem}.bar a{text-decoration:none}.brand{font-weight:750;color:var(--ink)}.brand span{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:.45rem;background:var(--ink);color:#b6f3dd;font-size:1.4rem;line-height:1;margin-right:.45rem}
@@ -41,3 +41,13 @@ h1,h2,h3 {text-wrap:balance}
 @media print{details>*{display:block!important}.table-scroll{overflow:visible}.table-scroll table{min-width:0}}
 .math-line{border:1px solid var(--line);background:#f4f6f0;max-width:100%;overflow-x:auto;padding:.7rem 1rem;margin-block:.75rem}.math-line math{margin-inline:auto;color:var(--ink);font-size:clamp(1rem,2.2vw,1.25rem)}.problem .math-line{max-width:min(100%,48rem)}
 .gateway{padding-left:1.4rem}.gateway li{margin:.6rem 0}.gateway strong{font-weight:750}
+
+/* Navigation, exercise reading measure and printed teaching copy. */
+@media screen{
+  .jump a,.lesson-chips a,.problem summary{min-block-size:44px}
+  .jump a{display:inline-flex;align-items:center}
+  .problem details[open]{border-inline-start:2px solid var(--accent);padding-inline-start:.75rem}
+  .problem{border-radius:.28rem}
+  .problem p:not(.kicker),.problem ol,.timeline{line-height:1.85}
+  .problem .lesson-link{margin-block:.9rem}
+}

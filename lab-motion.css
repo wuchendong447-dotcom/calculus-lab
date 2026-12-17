@@ -81,3 +81,22 @@
 .lab-compare-axis span:first-child{transform:none}
 .lab-compare-axis span:last-child{transform:translateX(-100%)}
 @media(max-width:370px){.lab-compare-rows li,.lab-compare-axis{gap:.34rem;grid-template-columns:3.5rem minmax(0,1fr) 4.1rem}.lab-compare-number,.lab-compare-axis{font-size:.73rem}.lab-compare-chip{padding:.2rem .29rem}}
+/* Evidence strips follow the site's custom paper/forest/brick palette. */
+.lab-comparison .lab-compare-chip{align-self:start;background:#fefdf8}
+.lab-compare-rows li,.lab-compare-axis{grid-template-columns:minmax(4.7rem,6rem) minmax(1.5rem,1fr) minmax(4.7rem,5.2rem)}
+.lab-compare-rows li[data-selected=true] .lab-series{font-weight:800}
+.lab-compare-number{overflow-wrap:normal}
+.lab-compare-track.evidence-track{height:.95rem;background:linear-gradient(to right,transparent calc(var(--zero) - .5px),#476458 calc(var(--zero) - .5px),#476458 calc(var(--zero) + .5px),transparent calc(var(--zero) + .5px));border-bottom:1px solid #cddacf}
+.evidence-track i{position:absolute}
+.evidence-rise,.evidence-fall{top:.16rem;height:.56rem;left:var(--from);width:var(--width);border-radius:.16rem}
+.evidence-rise{background:#28654d}.evidence-fall{background:#9b432d}
+.evidence-dot,.evidence-zero{left:var(--at);top:50%;transform:translate(-50%,-50%);height:.54rem;width:.54rem;border:1.5px solid #245941;border-radius:50%;background:#f9f8f3}
+[data-selected=true] .evidence-dot,[data-selected=true] .evidence-zero{background:#21543d;border-color:#21543d}
+[data-comparison="ftc"] .lab-compare-rows li:last-child{border-top:1px solid #739482}
+@media(max-width:720px){.lab-compare-rows li,.lab-compare-axis{grid-template-columns:4.7rem minmax(1.5rem,1fr) 4.8rem;gap:.42rem}.lab-series{font-size:.8rem}}
+@media(max-width:375px){.lab-compare-rows li,.lab-compare-axis{grid-template-columns:4.4rem minmax(0,1fr) 4.2rem;gap:.29rem}.lab-compare-number,.lab-compare-axis span{font-size:.72rem}.lab-compare-chip{font-size:.72rem}}
+/* A dashed hand-off marks the balance passed to the next waterfall row. */
+[data-comparison="ftc"] .lab-compare-rows li:nth-child(-n+2) .waterfall-evidence::after{
+ content:"";position:absolute;z-index:1;left:var(--end);top:.62rem;height:1.32rem;border-left:1px dashed #698678;pointer-events:none;
+}
+[data-comparison="ftc"] .waterfall-evidence .evidence-fall{background:#f9f8f3;border:2px solid #9b432d}
